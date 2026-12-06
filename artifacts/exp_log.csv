@@ -1,0 +1,3 @@
+日期,任务,骨干,数据集,训练轮数,mAP,mIoU,备注,执行人
+2026-12-13,seg,yolov8s,road_guardrail_v1,120,0.612,0.548,基线, D
+2026-12-13,det,yolov8s,road_guardrail_v1,120,0.703,,基线,D

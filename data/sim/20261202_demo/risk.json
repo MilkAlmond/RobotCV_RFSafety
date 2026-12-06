@@ -1,0 +1,101 @@
+{
+  "schema_version": "1.0",
+  "ruleset": {
+    "name": "civil+traffic+coupling",
+    "version": "1.0",
+    "source_doc": "docs/rules/rules_v1.0.md"
+  },
+  "instances": [
+    {
+      "inst_id": "f000000_i00",
+      "frame_id": "000000",
+      "class_key": "pavement_linear_crack",
+      "rules_hit": [
+        {
+          "rule_id": "R-CIV-01",
+          "rule_text": "线裂/网裂宽度>3mm 判 II",
+          "param": "width_mm",
+          "value": 3.7,
+          "threshold": 3.0,
+          "grade": "II"
+        }
+      ],
+      "civil_grade": "II",
+      "traffic_grade": "none",
+      "final_level": "II",
+      "action": "列入修复计划，建议 30 天内处治",
+      "station_m": 1010.0,
+      "evidence_img": null
+    },
+    {
+      "inst_id": "f000001_i00",
+      "frame_id": "000001",
+      "class_key": "pavement_alligator_crack",
+      "rules_hit": [
+        {
+          "rule_id": "R-CIV-01",
+          "rule_text": "线裂/网裂宽度>3mm 判 II",
+          "param": "width_mm",
+          "value": 37.2,
+          "threshold": 3.0,
+          "grade": "II"
+        }
+      ],
+      "civil_grade": "II",
+      "traffic_grade": "none",
+      "final_level": "II",
+      "action": "列入修复计划，建议 30 天内处治",
+      "station_m": 1032.0,
+      "evidence_img": null
+    },
+    {
+      "inst_id": "f000001_i01",
+      "frame_id": "000001",
+      "class_key": "pavement_pothole",
+      "rules_hit": [
+        {
+          "rule_id": "R-CIV-04",
+          "rule_text": "坑槽面积超限 判 III",
+          "param": "width_mm",
+          "value": 18.6,
+          "threshold": 3.0,
+          "grade": "III"
+        }
+      ],
+      "civil_grade": "III",
+      "traffic_grade": "none",
+      "final_level": "III",
+      "action": "列入修复计划，建议 30 天内处治",
+      "station_m": 1032.0,
+      "evidence_img": null
+    },
+    {
+      "inst_id": "f000002_i00",
+      "frame_id": "000002",
+      "class_key": "guardrail_deformation",
+      "rules_hit": [
+        {
+          "rule_id": "R-CIV-06",
+          "rule_text": "护栏变形偏移>30mm 判 III",
+          "param": "width_mm",
+          "value": 31.0,
+          "threshold": 3.0,
+          "grade": "III"
+        }
+      ],
+      "civil_grade": "III",
+      "traffic_grade": "none",
+      "final_level": "III",
+      "action": "列入修复计划，建议 30 天内处治",
+      "station_m": 1055.0,
+      "evidence_img": null
+    }
+  ],
+  "summary": {
+    "I": 0,
+    "II": 2,
+    "III": 2,
+    "IV": 0,
+    "none": 0
+  }
+}

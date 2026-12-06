@@ -1,0 +1,181 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "risk.json",
+  "schema_version": "1.0",
+  "levels": [
+    "I",
+    "II",
+    "III",
+    "IV",
+    "none"
+  ],
+  "type": "object",
+  "required": [
+    "schema_version",
+    "ruleset",
+    "instances",
+    "summary"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string"
+    },
+    "ruleset": {
+      "type": "object",
+      "required": [
+        "name",
+        "version",
+        "source_doc"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "source_doc": {
+          "type": "string"
+        }
+      }
+    },
+    "instances": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "inst_id",
+          "frame_id",
+          "class_key",
+          "rules_hit",
+          "final_level",
+          "action"
+        ],
+        "properties": {
+          "inst_id": {
+            "type": "string"
+          },
+          "frame_id": {
+            "type": "string"
+          },
+          "class_key": {
+            "type": "string"
+          },
+          "rules_hit": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "rule_id",
+                "rule_text",
+                "param",
+                "value",
+                "grade"
+              ],
+              "properties": {
+                "rule_id": {
+                  "type": "string"
+                },
+                "rule_text": {
+                  "type": "string"
+                },
+                "param": {
+                  "type": "string"
+                },
+                "value": {},
+                "threshold": {},
+                "grade": {
+                  "type": "string",
+                  "enum": [
+                    "I",
+                    "II",
+                    "III",
+                    "IV",
+                    "none"
+                  ]
+                }
+              }
+            }
+          },
+          "civil_grade": {
+            "type": "string",
+            "enum": [
+              "I",
+              "II",
+              "III",
+              "IV",
+              "none"
+            ]
+          },
+          "traffic_grade": {
+            "type": "string",
+            "enum": [
+              "I",
+              "II",
+              "III",
+              "IV",
+              "none"
+            ]
+          },
+          "final_level": {
+            "type": "string",
+            "enum": [
+              "I",
+              "II",
+              "III",
+              "IV",
+              "none"
+            ]
+          },
+          "action": {
+            "type": "string"
+          },
+          "station_m": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "evidence_img": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "I",
+        "II",
+        "III",
+        "IV",
+        "none"
+      ],
+      "properties": {
+        "I": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "II": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "III": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "IV": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "none": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

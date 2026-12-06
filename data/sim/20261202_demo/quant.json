@@ -1,0 +1,90 @@
+{
+  "schema_version": "1.0",
+  "calibration": {
+    "method": "reference_object",
+    "scale_mm_per_px": 0.62,
+    "reference": "guardrail_beam_height",
+    "ref_true_mm": 110.0,
+    "ref_meas_mm": 110.2,
+    "err_pct": 0.18,
+    "per_frame_scale": {}
+  },
+  "instances": [
+    {
+      "inst_id": "f000000_i00",
+      "frame_id": "000000",
+      "class_id": 0,
+      "class_key": "pavement_linear_crack",
+      "length_mm": 37.2,
+      "width_mm": 3.7,
+      "max_width_mm": 3.7,
+      "area_cm2": 1.38,
+      "offset_mm": null,
+      "orientation_deg": 0.0,
+      "station_m": 1010.0,
+      "quality": {
+        "mask_px": 360,
+        "width_lt_3px": false,
+        "valid": true,
+        "notes": "demo sample"
+      }
+    },
+    {
+      "inst_id": "f000001_i00",
+      "frame_id": "000001",
+      "class_id": 1,
+      "class_key": "pavement_alligator_crack",
+      "length_mm": 49.6,
+      "width_mm": 37.2,
+      "max_width_mm": 37.2,
+      "area_cm2": 18.45,
+      "offset_mm": null,
+      "orientation_deg": 0.0,
+      "station_m": 1032.0,
+      "quality": {
+        "mask_px": 4800,
+        "width_lt_3px": false,
+        "valid": true,
+        "notes": "demo sample"
+      }
+    },
+    {
+      "inst_id": "f000001_i01",
+      "frame_id": "000001",
+      "class_id": 2,
+      "class_key": "pavement_pothole",
+      "length_mm": 31.0,
+      "width_mm": 18.6,
+      "max_width_mm": 18.6,
+      "area_cm2": 5.77,
+      "offset_mm": null,
+      "orientation_deg": 0.0,
+      "station_m": 1032.0,
+      "quality": {
+        "mask_px": 1500,
+        "width_lt_3px": false,
+        "valid": true,
+        "notes": "demo sample"
+      }
+    },
+    {
+      "inst_id": "f000002_i00",
+      "frame_id": "000002",
+      "class_id": 4,
+      "class_key": "guardrail_deformation",
+      "length_mm": 86.8,
+      "width_mm": 31.0,
+      "max_width_mm": 31.0,
+      "area_cm2": 26.91,
+      "offset_mm": 31.0,
+      "orientation_deg": 0.0,
+      "station_m": 1055.0,
+      "quality": {
+        "mask_px": 7000,
+        "width_lt_3px": false,
+        "valid": true,
+        "notes": "demo sample"
+      }
+    }
+  ]
+}

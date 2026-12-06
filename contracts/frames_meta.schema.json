@@ -1,0 +1,76 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "frames_meta.schema (row-level)",
+  "description": "frames_meta.csv 的列定义。列顺序即 fields 顺序，属冻结项。",
+  "schema_version": "1.0",
+  "encoding": "utf-8",
+  "delimiter": ",",
+  "fields": [
+    {
+      "name": "frame_id",
+      "type": "string",
+      "unit": null,
+      "pattern": "^[0-9]{4,8}$"
+    },
+    {
+      "name": "timestamp_ms",
+      "type": "integer",
+      "unit": "ms"
+    },
+    {
+      "name": "station_m",
+      "type": "number",
+      "unit": "m"
+    },
+    {
+      "name": "pos_x_m",
+      "type": "number",
+      "unit": "m"
+    },
+    {
+      "name": "pos_y_m",
+      "type": "number",
+      "unit": "m"
+    },
+    {
+      "name": "pos_z_m",
+      "type": "number",
+      "unit": "m"
+    },
+    {
+      "name": "pitch_deg",
+      "type": "number",
+      "unit": "deg"
+    },
+    {
+      "name": "yaw_deg",
+      "type": "number",
+      "unit": "deg"
+    },
+    {
+      "name": "roll_deg",
+      "type": "number",
+      "unit": "deg"
+    },
+    {
+      "name": "illum_lux",
+      "type": "number",
+      "unit": "lx"
+    },
+    {
+      "name": "speed_mps",
+      "type": "number",
+      "unit": "m/s"
+    },
+    {
+      "name": "lateral_offset_m",
+      "type": "number",
+      "unit": "m"
+    },
+    {
+      "name": "image_path",
+      "type": "string",
+      "unit": null
+    }
+  ]
+}

@@ -1,0 +1,162 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "quant.json",
+  "schema_version": "1.0",
+  "units": {
+    "length": "mm",
+    "area": "cm2",
+    "angle": "deg",
+    "station": "m"
+  },
+  "type": "object",
+  "required": [
+    "schema_version",
+    "calibration",
+    "instances"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string"
+    },
+    "calibration": {
+      "type": "object",
+      "required": [
+        "method",
+        "scale_mm_per_px"
+      ],
+      "properties": {
+        "method": {
+          "type": "string",
+          "enum": [
+            "reference_object",
+            "camera_geometry",
+            "hybrid"
+          ]
+        },
+        "scale_mm_per_px": {
+          "type": "number"
+        },
+        "reference": {
+          "type": "string"
+        },
+        "ref_true_mm": {
+          "type": "number"
+        },
+        "ref_meas_mm": {
+          "type": "number"
+        },
+        "err_pct": {
+          "type": "number"
+        },
+        "per_frame_scale": {
+          "type": "object"
+        }
+      }
+    },
+    "instances": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "inst_id",
+          "frame_id",
+          "class_id",
+          "class_key",
+          "area_cm2",
+          "quality"
+        ],
+        "properties": {
+          "inst_id": {
+            "type": "string"
+          },
+          "frame_id": {
+            "type": "string"
+          },
+          "class_id": {
+            "type": "integer",
+            "enum": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "class_key": {
+            "type": "string",
+            "enum": [
+              "pavement_linear_crack",
+              "pavement_alligator_crack",
+              "pavement_pothole",
+              "guardrail_corrosion",
+              "guardrail_deformation",
+              "other"
+            ]
+          },
+          "length_mm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "width_mm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "max_width_mm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "area_cm2": {
+            "type": "number",
+            "minimum": 0
+          },
+          "offset_mm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "orientation_deg": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "station_m": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "quality": {
+            "type": "object",
+            "required": [
+              "mask_px",
+              "valid"
+            ],
+            "properties": {
+              "mask_px": {
+                "type": "integer"
+              },
+              "width_lt_3px": {
+                "type": "boolean"
+              },
+              "valid": {
+                "type": "boolean"
+              },
+              "notes": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

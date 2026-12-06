@@ -1,0 +1,85 @@
+{
+  "schema_version": "1.0",
+  "model": {
+    "name": "seg_yolov8s",
+    "backbone": "yolov8s",
+    "weights": "seg_yolov8s_20261213.pt",
+    "date": "2026-12-13"
+  },
+  "thresholds": {
+    "conf": 0.25,
+    "iou": 0.5
+  },
+  "frames": [
+    {
+      "frame_id": "000000",
+      "image_path": "frames/000000.png",
+      "predictions": [
+        {
+          "inst_id": "f000000_i00",
+          "class_id": 0,
+          "class_key": "pavement_linear_crack",
+          "conf": 0.75,
+          "bbox_xyxy": [
+            30,
+            40,
+            90,
+            46
+          ],
+          "mask_path": "masks/000000_00.png"
+        }
+      ]
+    },
+    {
+      "frame_id": "000001",
+      "image_path": "frames/000001.png",
+      "predictions": [
+        {
+          "inst_id": "f000001_i00",
+          "class_id": 1,
+          "class_key": "pavement_alligator_crack",
+          "conf": 0.75,
+          "bbox_xyxy": [
+            40,
+            30,
+            120,
+            90
+          ],
+          "mask_path": "masks/000001_00.png"
+        },
+        {
+          "inst_id": "f000001_i01",
+          "class_id": 2,
+          "class_key": "pavement_pothole",
+          "conf": 0.8,
+          "bbox_xyxy": [
+            100,
+            100,
+            150,
+            130
+          ],
+          "mask_path": "masks/000001_01.png"
+        }
+      ]
+    },
+    {
+      "frame_id": "000002",
+      "image_path": "frames/000002.png",
+      "predictions": [
+        {
+          "inst_id": "f000002_i00",
+          "class_id": 4,
+          "class_key": "guardrail_deformation",
+          "conf": 0.75,
+          "bbox_xyxy": [
+            20,
+            20,
+            160,
+            70
+          ],
+          "mask_path": "masks/000002_00.png"
+        }
+      ]
+    }
+  ]
+}

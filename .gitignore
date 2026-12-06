@@ -1,0 +1,32 @@
+# 数据：可重建，不入库
+data/processed/
+data/sim/*/frames/
+
+# 原始数据与下载缓存（大文件不入库，来源见 data/README.md）
+data/raw/
+**/.cache/
+**/*.part
+**/__pycache__/
+
+# 模型权重（大文件走外部链接，见 ARTIFACTS.md）
+artifacts/**/*.pt
+artifacts/**/*.pth
+artifacts/**/*.onnx
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# 编辑器与系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 临时
+*.tmp
+*.log
+_tmp/

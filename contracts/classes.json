@@ -1,0 +1,71 @@
+{
+  "schema_version": "1.0",
+  "classes": [
+    {
+      "class_id": 0,
+      "class_key": "pavement_linear_crack",
+      "zh": "路面线裂",
+      "group": "pavement",
+      "color_rgb": [
+        220,
+        40,
+        40
+      ]
+    },
+    {
+      "class_id": 1,
+      "class_key": "pavement_alligator_crack",
+      "zh": "路面网裂",
+      "group": "pavement",
+      "color_rgb": [
+        240,
+        130,
+        20
+      ]
+    },
+    {
+      "class_id": 2,
+      "class_key": "pavement_pothole",
+      "zh": "路面坑槽",
+      "group": "pavement",
+      "color_rgb": [
+        230,
+        200,
+        30
+      ]
+    },
+    {
+      "class_id": 3,
+      "class_key": "guardrail_corrosion",
+      "zh": "护栏锈蚀",
+      "group": "guardrail",
+      "color_rgb": [
+        60,
+        160,
+        90
+      ]
+    },
+    {
+      "class_id": 4,
+      "class_key": "guardrail_deformation",
+      "zh": "护栏变形",
+      "group": "guardrail",
+      "color_rgb": [
+        40,
+        120,
+        210
+      ]
+    },
+    {
+      "class_id": 5,
+      "class_key": "other",
+      "zh": "其他",
+      "group": "other",
+      "color_rgb": [
+        140,
+        140,
+        140
+      ]
+    }
+  ]
+}

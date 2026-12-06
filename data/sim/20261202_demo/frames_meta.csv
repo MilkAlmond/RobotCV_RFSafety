@@ -1,0 +1,4 @@
+frame_id,timestamp_ms,station_m,pos_x_m,pos_y_m,pos_z_m,pitch_deg,yaw_deg,roll_deg,illum_lux,speed_mps,lateral_offset_m,image_path
+000000,0,1010.0,1.20,0.00,0.95,-18.0,0.0,0.0,8200,1.20,0.15,frames/000000.png
+000001,0,1032.0,1.20,0.00,0.95,-18.0,0.0,0.0,6100,1.20,0.15,frames/000001.png
+000002,0,1055.0,1.20,0.00,0.95,-18.0,0.0,0.0,4300,1.20,0.15,frames/000002.png
