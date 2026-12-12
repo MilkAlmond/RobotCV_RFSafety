@@ -1,0 +1,24 @@
+# 标定配置（E 维护，B 校验）
+# method: reference_object | camera_geometry | hybrid
+method: reference_object
+
+# 全局比例因子（mm/px）。由参照物反算得到：scale = ref_true_mm / ref_meas_px
+scale_mm_per_px: 0.62
+
+# 参照物定义
+reference: guardrail_beam_height
+ref_true_mm: 110.0
+# 参照物在图中的实测像素尺寸（B 实测后填写）。留空时误差记为 null，不假报 0。
+ref_measured_px: 177.42
+
+# 俯仰角补偿：相机高度(m)与俯仰角(deg)。pitch<0 表示向下俯视。
+# 地面投影的纵向比例会因俯仰角放大，补偿因子 = 1/cos(|pitch|)（见报告 2.3 推导）。
+enable_pitch_compensation: true
+default_pitch_deg: -18.0
+default_camera_height_m: 0.95
+
+# 宽度可信度下限（像素）：掩膜宽度不足此值时 width_mm 不可信，L4 需降权。
+min_width_px: 3
+
+# 可选：逐帧比例因子覆盖（键为 frame_id）。缺省时回落到全局 scale_mm_per_px。
+per_frame_scale: {}
