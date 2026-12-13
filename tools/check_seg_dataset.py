@@ -111,6 +111,8 @@ def main():
     ap.add_argument("--fg-max", type=float, default=60.0, help="前景占比上限（%%）")
     ap.add_argument("--out", default=None, help="Markdown 报告路径")
     ap.add_argument("--strict", action="store_true", help="空标签图也判失败")
+    ap.add_argument("--require-test", action="store_true",
+                    help="要求 test 子集必须存在（最终交付时用；平时可缺）")
     args = ap.parse_args()
 
     root = Path(args.root)
@@ -139,7 +141,11 @@ def main():
         imgs = list_images(img_dir)
         per_split[split] = len(imgs)
         if not img_dir.is_dir():
-            problems.append("S1 %s 缺少 images 目录" % split)
+            if split == "test" and not args.require_test:
+                notes.append("S1 没有 test 子集（可训练，但最终交付要补上；"
+                             "加 --require-test 可强制要求）")
+            else:
+                problems.append("S1 %s 缺少 images 目录" % split)
             continue
         if not mask_dir.is_dir():
             problems.append("S1 %s 缺少 masks 目录" % split)

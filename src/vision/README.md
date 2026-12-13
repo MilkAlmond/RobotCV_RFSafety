@@ -22,6 +22,7 @@
 | `mask2poly.py` | 标签图 → YOLO-seg 多边形标签（含连通域拆分与退化检查） |
 | `run_vision.py` | 批次 → `pred.json` + `masks/`；`--mock` 模式不需要权重即可自测契约 |
 | `eval_iou.py` | 混淆矩阵算逐类 IoU / Dice（不是 ultralytics 的 seg mAP） |
+| `train_seg.py` | 训练入口；`--make-smoke-data` 造合成数据验环境；跑完自动追加 `exp_log.csv` |
 
 ## 用法
 
@@ -48,16 +49,27 @@ python src/vision/eval_iou.py --batch data/sim/<批次> \
 ## 训练
 
 ```bash
+# 0) 先验环境：造 24 张合成数据（三类各 24 个实例），不需要下载任何数据集
+python src/vision/train_seg.py --make-smoke-data /kaggle/working/smoke --n 24
+python tools/check_seg_dataset.py --root /kaggle/working/smoke --nc 3 --min-per-class 1
+
+# 冒烟训练：2 轮，只看 loss 与权重是否生成
+python src/vision/train_seg.py --data /kaggle/working/smoke/data.yaml \
+    --model yolov8n-seg.pt --epochs 2 --imgsz 640 --batch 4 --name smoke --device 0
+
 # 一级：实例分割 / 定位
-yolo segment train model=yolov8s-seg.pt data=configs/seg3.yaml \
-  imgsz=1024 epochs=150 batch=8 patience=30 project=runs name=seg3_yolov8s
+python src/vision/train_seg.py --data configs/seg3.yaml \
+    --model yolov8s-seg.pt --epochs 150 --imgsz 1024 --batch 8 --name seg3_yolov8s
 
 # 断点续训（Kaggle 配额中断后用）
-yolo segment train model=runs/seg3_yolov8s/weights/last.pt resume=True
+python src/vision/train_seg.py --resume runs/seg3_yolov8s/weights/last.pt
 ```
 
 改配置前先看 `configs/seg3.yaml` 的注释。裂缝任务建议 `mosaic=0`，
 默认的 mosaic 会把裂缝切断。
+
+训练结束会自动往 `artifacts/exp_log.csv` 追加一行：mAP 记 **mask mAP50-95**，
+mIoU 那列留空——它由 `eval_iou.py` 单独算，两者定义不同，不能互相替代。
 
 ## 交付判据
 

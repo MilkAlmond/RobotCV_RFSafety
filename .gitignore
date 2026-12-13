@@ -30,3 +30,8 @@ Thumbs.db
 *.tmp
 *.log
 _tmp/
+
+# 训练产物（权重与日志，不入库；权重走 ARTIFACTS.md 登记）
+runs/
+*.cache
+wandb/
