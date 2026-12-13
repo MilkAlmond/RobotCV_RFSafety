@@ -2,12 +2,12 @@
   "schema_version": "1.0",
   "model": {
     "name": "seg_yolov8s",
-    "backbone": "yolov8s-seg",
-    "weights": "mock",
+    "backbone": "yolov8s",
+    "weights": "seg_yolov8s_20261213.pt",
     "date": "2026-12-13"
   },
   "thresholds": {
-    "conf": 0.0,
+    "conf": 0.25,
     "iou": 0.5
   },
   "frames": [
