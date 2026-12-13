@@ -1,0 +1,23 @@
+# 3 类路面病害分割（ultralytics 数据集配置）
+#
+# 目录约定（ultralytics 按 images/ -> labels/ 的规则自动找标签）：
+#   data/processed_seg/
+#     images/{train,val,test}/*.jpg     原图，不缩放
+#     labels/{train,val,test}/*.txt     YOLO-seg 多边形，由 mask2poly.py 生成
+#     masks/{train,val,test}/*.png      8 位标签图，像素值 = class_id + 1（供评估与回溯）
+#
+# 若把本文件放在 configs/ 下，path 指向同级目录的 data/；
+# ultralytics 以本 yaml 所在目录为基准解析相对路径，换机器时先跑一次
+#   python tools/check_seg_dataset.py --root data/processed_seg
+# 确认路径没问题。
+
+path: ../data/processed_seg
+train: images/train
+val: images/val
+test: images/test
+
+nc: 3
+names:
+  0: pavement_linear_crack
+  1: pavement_alligator_crack
+  2: pavement_pothole
