@@ -104,6 +104,19 @@ def save_mask(path, mask_arr):
     Image.fromarray((mask_arr > 0).astype(np.uint8) * 255, mode="L").save(path)
 
 
+def same_mask(path, mask_arr):
+    """已有掩膜与待写入的是否像素级一致（一致就不重写，避免二进制 churn）。"""
+    if not path.exists():
+        return False
+    try:
+        with Image.open(path) as im:
+            old = np.array(im.convert("L"))
+        cur = (mask_arr > 0).astype(np.uint8) * 255
+        return old.shape == cur.shape and np.array_equal(old, cur)
+    except Exception:
+        return False
+
+
 def write_pred(batch, payload):
     out = batch / "pred.json"
     out.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -118,6 +131,8 @@ def run_mock(batch, model_name, backbone, weights_tag):
     if not masks_dir.is_dir():
         print("[vision] mock 模式需要批次内已有 masks/ 目录：%s" % masks_dir)
         return None
+    print("[vision] 注意：mock 会覆盖 %s 下的 pred.json 与 masks/；"
+          "若要保留样例，先把整个批次复制一份再跑" % batch)
 
     meta = load_meta(batch)
     old = {}
@@ -183,7 +198,9 @@ def run_mock(batch, model_name, backbone, weights_tag):
             src = old.get(inst_id, {})
             cid = int(src.get("class_id", 0))
             conf_v = round(float(src.get("conf", 0.90)), 3)
-            save_mask(batch / "masks" / (fid + "_%02d.png" % idx), arr)
+            dst_mask = batch / "masks" / (fid + "_%02d.png" % idx)
+            if not same_mask(dst_mask, arr):
+                save_mask(dst_mask, arr)
             preds.append({
                 "inst_id": inst_id,
                 "class_id": cid,

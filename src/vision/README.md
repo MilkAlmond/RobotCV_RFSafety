@@ -30,8 +30,11 @@
 python src/vision/mask2poly.py --root data/processed_seg
 
 # 2) 契约自测：不加载模型，几秒跑完，应该 53/53
-python src/vision/run_vision.py --batch data/sim/20261202_demo --mock
-python tools/validate_contract.py --batch data/sim/20261202_demo
+#    注意：mock 会覆盖批次里的 pred.json 与 masks/，所以先复制一份再跑，
+#    别把共享的 demo 夹具改脏了
+cp -r data/sim/20261202_demo data/sim/20261202_mock
+python src/vision/run_vision.py --batch data/sim/20261202_mock --mock
+python tools/validate_contract.py --batch data/sim/20261202_mock
 
 # 3) 真推理
 python src/vision/run_vision.py --batch data/sim/<批次> \
@@ -61,3 +64,10 @@ yolo segment train model=runs/seg3_yolov8s/weights/last.pt resume=True
 1. `tools/check_seg_dataset.py` 对数据 PASS；
 2. `run_vision.py --mock` 后 `validate_contract.py` 53/53；
 3. `eval_iou.py` 能出逐类 IoU/Dice 表，数字写进 `artifacts/exp_log.csv`。
+
+## 两个环境相关的坑
+
+1. **新克隆后 `data/sim/20261202_demo/frames/` 是空的**（`.gitignore` 忽略了 `data/sim/*/frames/`），
+   先跑 `python tools/make_demo.py` 补回来；否则 `run_vision.py` 找不到原图。
+2. **不要直接对共享批次跑 `--mock`**，它会重写该批次的 `pred.json` 与 `masks/`，
+   把 demo 夹具改成 `"weights": "mock"`。要跑就复制一份。
