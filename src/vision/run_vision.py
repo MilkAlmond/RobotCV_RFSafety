@@ -80,12 +80,16 @@ def resolve_image(batch, frame_id, meta):
     return None
 
 
-def image_size(path, fallback=(1920, 1080)):
+def image_size(path):
+    """原图尺寸；文件不存在或读不了时返回 None（不要编一个默认值，
+    否则会把掩膜上采样到虚假尺寸，量化结果全错）。"""
+    if path is None:
+        return None
     try:
         with Image.open(path) as im:
             return im.size
     except Exception:
-        return fallback
+        return None
 
 
 def mask_bbox(mask_arr):
@@ -147,9 +151,12 @@ def run_mock(batch, model_name, backbone, weights_tag):
 
     class_keys = load_class_keys()
     frames = []
+    warned_missing = False
     for fid in frame_ids:
         img = resolve_image(batch, fid, meta)
-        w, h = image_size(img) if img else (1920, 1080)
+        w = h = None
+        if img is not None:
+            w, h = image_size(img) or (None, None)
         rel_img = (meta.get(fid) or {}).get("image_path") or (
             str(img.relative_to(batch)).replace("\\", "/") if img else "frames/%s.jpg" % fid)
 
@@ -157,9 +164,17 @@ def run_mock(batch, model_name, backbone, weights_tag):
         for idx, mpath in sorted(grouped.get(fid, [])):
             with Image.open(mpath) as im:
                 arr = np.array(im.convert("L"))
-            if arr.shape[1] != w or arr.shape[0] != h:
-                print("[vision] 警告：掩膜尺寸 %s 与原图 %dx%d 不一致，已缩放"
-                      % (arr.shape[::-1], w, h))
+            mh, mw = arr.shape[:2]
+            if w is None:
+                # 没有原图（frames/ 不入库）：以掩膜尺寸为准，绝不上采样
+                w, h = mw, mh
+                if not warned_missing:
+                    print("[vision] 提示：%s 缺少原图，按掩膜尺寸 %dx%d 处理"
+                          "（frames/ 被 .gitignore 忽略，属正常）" % (fid, w, h))
+                    warned_missing = True
+            elif (mw, mh) != (w, h):
+                print("[vision] 警告：掩膜尺寸 %dx%d 与原图 %dx%d 不一致，已缩放"
+                      % (mw, mh, w, h))
                 arr = np.array(Image.fromarray(arr).resize((w, h), Image.NEAREST))
             bbox = mask_bbox(arr)
             if bbox is None:
