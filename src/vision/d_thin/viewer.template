@@ -1,0 +1,72 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>路面细裂缝 · 模型对照与量测</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:30px 18px 60px;max-width:1150px;background:#f4f6f8;color:#152f3d;font:16px/1.6 "Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}header{border-top:5px solid #127064;padding:15px 0}section{background:white;border:1px solid #dbe2e9;padding:clamp(12px,2.3vw,26px);border-radius:14px;margin:14px 0}h1,h2,h3,p{margin:0 0 10px}h1{font-size:clamp(25px,4vw,37px)}h2{font-size:22px}h3{font-size:16px;margin:12px 0 4px}p,small{color:#476374}small{font-size:14px}strong,a{color:#006960}a{margin-right:12px}button,select{font:inherit;padding:6px 10px;background:#f4f8fb;border:1px solid #cbd8e0;color:#143344;border-radius:6px;cursor:pointer;max-width:100%}button:hover{background:#def1ee}.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:12px 0}.pair>div{min-width:0}.pair select{width:100%}.photo{position:relative;aspect-ratio:1;background:#182d39;margin:10px 0;border-radius:6px;overflow:hidden}.photo img,.photo canvas{width:100%;height:100%;position:absolute;inset:0;image-rendering:pixelated}.legend{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}td,th{padding:8px 10px;border-bottom:1px solid #e2e8ed;text-align:right}td:first-child,th:first-child{text-align:left}th{font-size:14px;color:#4c6b79}.note{background:#eff6f6;padding:10px 14px;border-radius:8px;margin:14px 0}input{accent-color:#006960}#queue{max-height:340px;overflow:auto}.bar{height:18px;border-radius:4px;background:#ce6b2e;transition:width .15s}#newbar{background:#007264}.stat{font-size:15px}#queue thead{position:sticky;top:0;background:white}nav{margin:8px 0}.labels{display:flex;flex-wrap:wrap;gap:18px;font-size:14px}.view{max-width:420px;width:100%}#slide{width:100%}@media(max-width:680px){.pair{grid-template-columns:1fr}body{padding:16px 9px}}
+</style>
+<header><small>ROBOTCV_RFSAFETY　/　D 组　/　2026-12-17</small>
+<h1>路面细裂缝的分割与量测</h1>
+<p>115 张训练图 · 20 张复核验证图 · 2 个训练种子 · 512 × 512 像素</p>
+<nav><a href="#view">逐图对照</a><a href="#scale">标注规模</a><a href="#width">几何量测</a><a href="#more">待复核图</a><a href="README.md">完整报告</a></nav></header>
+<section><h2>增加细节分支后，哪些指标发生了变化？</h2>
+<div class="scroll"><table><thead><tr><th>单次推理</th><th>细裂中心命中</th><th>细裂局部 IoU</th><th>线裂精确率</th><th>线裂召回率</th><th>线裂 IoU</th></tr></thead><tbody id="summary"></tbody></table></div>
+<p class="note">新模型更容易覆盖细裂中心，全部线裂上的召回率下降。两组均取验证集三类 mIoU 最佳轮，再对两个种子等权平均。表中未加翻转或 YOLO。</p>
+<small>细裂按复核掩膜截面宽度小于 3 px 定义。11 张图提供 1,294 个参考中心点。同一条裂缝的相邻点有关联，不能当成独立样本。局部 IoU 在中心点周围 9 × 9 像素窗口的并集内计算。</small></section>
+<section id="view"><h2>逐图核对线裂</h2>
+<div class="row"><button id="prev">上一张</button><select id="image" aria-label="验证图"></select><button id="next">下一张</button>
+<label>叠加透明度 <input type="range" id="opacity" max="100" min="0" value="85"></label></div>
+<div class="row" style="margin:10px 0"><label><input id="centres" type="checkbox"> 显示细裂参考中心点</label><button id="miss">查看漏检 000694</button><button id="hit">查看命中 000260</button></div>
+<div class="labels"><span><i class="legend" style="background:#00e1a8"></i>命中</span><span><i class="legend" style="background:#ff456a"></i>漏检</span><span><i class="legend" style="background:#ffb320"></i>误检</span><span>白色点线为细裂中心</span></div>
+<div class="pair">
+<div><select id="left" aria-label="左侧模型"></select><div class="photo"><img id="imleft" alt="左侧验证图"><canvas width="512" height="512" id="cleft"></canvas></div><div id="sleft" class="stat"></div></div>
+<div><select id="right" aria-label="右侧模型"></select><div class="photo"><img id="imright" alt="右侧验证图"><canvas width="512" height="512" id="cright"></canvas></div><div id="sright" class="stat"></div></div>
+</div><small>图中只对比线裂。拉低透明度可查看原路面。种子 A 为 20261217，B 为 20261218。显示的中心命中按精确像素位置计算。</small></section>
+<section id="scale"><h2>标注规模与误检</h2><div class="scroll"><table><thead><tr><th>训练图</th><th>三类 mIoU</th><th>线裂 IoU</th><th>线裂误检像素</th><th>线裂漏检像素</th><th>细裂局部 IoU</th></tr></thead><tbody id="scaleRows"></tbody></table></div>
+<p>三个训练子集相互包含，训练 40 轮，优化步数随图片增加。误检像素减少，漏检像素略升。该实验无法单独分离标注量与计算量的影响。</p></section>
+<section id="width"><h2>旋转 4 px 宽的直条</h2>
+<div class="pair"><div><p>方向　<strong id="angle"></strong></p><input aria-label="条带方向" type="range" min="0" max="6" id="slide" value="3">
+<p>原外接框短边　<b id="old"></b></p><div class="bar" id="oldbar"></div>
+<p style="margin-top:12px">局部法向截面中位数　<strong id="new"></strong></p><div class="bar" id="newbar"></div></div>
+<div><p>392 个理想合成直条或弧段上的宽度平均绝对误差由 33.58 px 降至 0.07 px。</p>
+<p>实际验证图中，两种模型都覆盖的 2,678 个截面上，预测宽度与标签宽度的平均绝对差从 2.24 px 降至 2.13 px（种子 A，单次推理）。没有实测毫米真值。</p></div></div>
+<a href="geometry.csv">合成数据</a><a href="common_width.csv">同位置对照</a><a href="by_image.csv">逐图指标</a></section>
+<section id="more"><h2>下一批 60 张待复核图</h2><p>从训练池筛选，点击文件名可看原图。列中的像素数来自模型，仅用于安排复核顺序。修补区、封缝、排水带和阴影需重点辨别。</p>
+<div class="row"><select aria-label="候选类型" id="category"></select><a href="review_queue.csv">下载清单</a></div>
+<div id="queue"><table><thead><tr><th>原图</th><th>候选类型</th><th>预测线裂 px</th><th>网裂 px</th><th>坑槽 px</th></tr></thead><tbody id="queueRows"></tbody></table></div></section>
+<script>
+const d=/*DATA*/;
+const $=id=>document.getElementById(id),pct=x=>(100*x).toFixed(2)+'%',fmt=n=>n.toLocaleString('zh-CN');
+const row=xs=>'<tr>'+xs.map(v=>'<td>'+v+'</td>').join('')+'</tr>';
+const names=['原门控 · A','原门控 · B','优化模型 · A','优化模型 · B','优化模型 · 29 张 · A','优化模型 · 58 张 · A','优化 + 四向翻转 + YOLO · A','优化 + 四向翻转 + YOLO · B · 末轮'];
+const keys=Object.keys(d.scores);
+$('summary').innerHTML=Object.values(d.means).map((v,i)=>row([i?'优化模型':'原门控',...[v.thin_recall,v.thin_local_iou,v.precision,v.recall,v.line].map(pct)])).join('');
+$('scaleRows').innerHTML=[29,58,115].map(n=>{let v=d.scores['thin_'+n+'_s20261217'];return row([n,pct(v.miou),pct(v.line),fmt(v.fp),fmt(v.fn),pct(v.thin_local_iou)])}).join('');
+d.frames.forEach((v,i)=>$('image').add(new Option((i+1)+' / 20　'+v.name,i)));
+for(let side of ['left','right'])keys.forEach((k,i)=>$(side).add(new Option(names[i],k)));
+$('right').value=keys[2];
+function unpack(a){let m=new Uint8Array(512*512);for(let j=0;j<a.length;j+=2)m.fill(1,a[j],a[j]+a[j+1]);return m}
+function update(){
+ const im=d.frames[+$('image').value],gt=unpack(im.truth);
+ for(let side of ['left','right']){
+ const pred=unpack(im.preds[$(side).value]),ctx=$('c'+side).getContext('2d'),map=ctx.createImageData(512,512);
+ $('im'+side).src='validation/frames/'+im.id+'.jpg';
+ let tp=0,fp=0,fn=0;
+ for(let i=0;i<gt.length;i++){
+ if(!gt[i]&&!pred[i])continue;
+ if(gt[i]&&pred[i]){tp++;map.data.set([0,225,168,255],4*i)}
+ else if(gt[i]){fn++;map.data.set([255,69,106,255],4*i)}
+ else{fp++;map.data.set([255,179,32,255],4*i)}
+ }
+ if($('centres').checked)for(let i of im.thin)map.data.set([255,255,255,255],4*i);
+ ctx.putImageData(map,0,0);$('c'+side).style.opacity=$('opacity').value/100;
+ $('s'+side).textContent='线裂 IoU '+(tp+fp+fn?pct(tp/(tp+fp+fn)):'无并集')+'　细裂命中 '+(im.thin.length?im.thin.filter(i=>pred[i]).length+' / '+im.thin.length:'无参考点')+'　误检 '+fp+' px　漏检 '+fn+' px';
+ }}
+for(let id of ['left','right','image','centres','opacity'])$(id).oninput=update;
+function go(j){$('image').value=(j+20)%20;update()}
+$('prev').onclick=()=>go(+$('image').value-1);$('next').onclick=()=>go(+$('image').value+1);
+$('miss').onclick=()=>go(d.frames.findIndex(x=>x.name.includes('000694')));$('hit').onclick=()=>go(d.frames.findIndex(x=>x.name.includes('000260')));$('hit').onclick();
+function change(){let i=+$('slide').value;$('angle').textContent=d.widths[i][0]+'°';for(let [id,w] of [['old',d.bbox[i]],['new',d.widths[i][1]]]){$(id).textContent=w.toFixed(2)+' px';$(id+'bar').style.width=100*w/72+'%'}}
+$('slide').oninput=change;change();
+for(let t of ['全部候选',...new Set(d.queue.map(x=>x.topic))])$('category').add(new Option(t,t));
+function renderQueue(){$('queueRows').innerHTML=d.queue.filter(x=>$('category').value==='全部候选'||x.topic===$('category').value).map(x=>row(['<a href="../../data/processed/images/train/'+encodeURIComponent(x.image)+'" target="_blank" rel="noopener">'+x.image+'</a>',x.topic,x.line,x.net,x.pit])).join('')}
+$('category').onchange=renderQueue;renderQueue()
+</script></html>

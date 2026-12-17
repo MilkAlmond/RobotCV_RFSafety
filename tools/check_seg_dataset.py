@@ -9,7 +9,7 @@
 检查项：
     S1 三个子集目录齐全（train / val / test）
     S2 图像与标签图同名配对、尺寸一致
-    S3 标签图值域合法：二值（0/255）或标签图（0..nc，像素值 = class_id + 1）
+    S3 标签图必须为 L 模式，像素值 = class_id + 1（0 为背景）
     S4 前景占比在 0.05% – 60% 之间
     S5 逐类实例数 >= --min-per-class（读 labels/*.txt 的 YOLO-seg 多边形）
     S6 切分无重叠（同一文件名不出现在两个子集里）
@@ -18,6 +18,8 @@
 依赖：Pillow。其余为标准库。
 """
 import argparse
+import hashlib
+import math
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -49,7 +51,9 @@ def check_mask(img_path, mask_path, fg_min, fg_max, nc):
         with Image.open(mask_path) as mk:
             mk.load()
             mw, mh = mk.size
-            gray = mk.convert("L")
+            if mk.mode != "L":
+                return False, "标签图必须为 8 位单通道 L 模式", "invalid", 0.0
+            gray = mk.copy()
     except Exception as e:
         return False, "标签图无法读取: %s" % type(e).__name__, "invalid", 0.0
 
@@ -64,7 +68,7 @@ def check_mask(img_path, mask_path, fg_min, fg_max, nc):
 
     values = {v for v, c in enumerate(hist) if c > 0}
     if values <= {0, 255}:
-        kind = "binary"
+        return False, "训练标签图不能使用 0/255 实例掩膜，应为 0..nc", "binary", 0.0
     elif max(values) <= nc and all(v == 0 or 1 <= v <= nc for v in values):
         kind = "labelmap"
     else:
@@ -78,6 +82,29 @@ def check_mask(img_path, mask_path, fg_min, fg_max, nc):
     return True, "", kind, ratio_pct
 
 
+def read_polygons(txt, nc):
+    """Reject detection boxes, non-finite coordinates and degenerate polygons."""
+    rows = []
+    for number, line in enumerate(txt.read_text(encoding="utf-8-sig").splitlines(), 1):
+        parts = line.split()
+        if not parts:
+            continue
+        tag = "%s:%d" % (txt.name, number)
+        if len(parts) < 7 or len(parts) % 2 != 1:
+            raise ValueError(tag + " 需要至少三个顶点的分割多边形，不能用检测框")
+        if parts[0] not in {str(c) for c in range(nc)}:
+            raise ValueError(tag + " 类别必须为 0..nc-1 的整数")
+        coords = [float(v) for v in parts[1:]]
+        if not all(math.isfinite(v) and 0 <= v <= 1 for v in coords):
+            raise ValueError(tag + " 坐标必须为 [0,1] 内有限数")
+        pts = list(zip(coords[::2], coords[1::2]))
+        area = sum(a*d-b*c for (a,b),(c,d) in zip(pts, pts[1:]+pts[:1]))
+        if len(set(pts)) < 3 or abs(area) <= 1e-14:
+            raise ValueError(tag + " 多边形退化")
+        rows.append((int(parts[0]), pts))
+    return rows
+
+
 def count_classes(labels_dir, nc):
     """统计 YOLO-seg 标签里每类的多边形数，返回 (Counter, 文件数, 越界数)。"""
     per = Counter()
@@ -88,14 +115,7 @@ def count_classes(labels_dir, nc):
     for txt in sorted(labels_dir.glob("*.txt")):
         files += 1
         try:
-            for line in txt.read_text(encoding="utf-8", errors="replace").splitlines():
-                parts = line.split()
-                if len(parts) < 7:      # 至少 3 个点
-                    continue
-                cid = int(float(parts[0]))
-                if cid < 0 or cid >= nc:
-                    bad += 1
-                    continue
+            for cid, _ in read_polygons(txt, nc):
                 per[cid] += 1
         except Exception:
             bad += 1
@@ -114,6 +134,8 @@ def main():
     ap.add_argument("--require-test", action="store_true",
                     help="要求 test 子集必须存在（最终交付时用；平时可缺）")
     args = ap.parse_args()
+    if args.nc < 1 or args.min_per_class < 1 or not 0 <= args.fg_min <= args.fg_max <= 100:
+        ap.error("nc/min-per-class 必须为正整数，前景比例满足 0 <= min <= max <= 100")
 
     root = Path(args.root)
     problems = []
@@ -134,6 +156,8 @@ def main():
         notes.append("S5 使用 labels_seg/，建议改名为 labels/ 以适配 ultralytics 默认约定")
 
     seen = defaultdict(set)
+    hashes = {}
+    split_classes = {}
 
     for split in SPLITS:
         img_dir = root / "images" / split
@@ -149,12 +173,36 @@ def main():
             continue
         if not mask_dir.is_dir():
             problems.append("S1 %s 缺少 masks 目录" % split)
+        if not imgs:
+            if split != "test" or args.require_test:
+                problems.append("S1 %s 子集为空" % split)
+            else:
+                notes.append("S1 test 子集为空，不能报告测试集性能")
+
+        label_dir = labels_root / split
+        stems = {p.stem.casefold() for p in imgs}
+        if len(stems) != len(imgs):
+            problems.append("S2 %s 存在同名不同扩展名或大小写冲突的图像" % split)
+        for directory, pattern in ((label_dir, "*.txt"), (mask_dir, "*.png")):
+            for path in directory.glob(pattern):
+                if path.stem.casefold() not in stems:
+                    problems.append("S2 孤立标签或掩膜：%s" % path)
 
         bad = 0
         empty = 0
         kinds = Counter()
         for img in imgs:
-            seen[img.name].add(split)
+            seen[img.stem.casefold()].add(split)
+            digest = hashlib.sha256(img.read_bytes()).hexdigest()
+            if digest in hashes and hashes[digest][0] != split:
+                problems.append("S6 跨子集图像内容相同：%s / %s" % (hashes[digest][1], img))
+            hashes[digest] = (split, img)
+            label = label_dir / (img.stem + ".txt")
+            try:
+                polygons = read_polygons(label, args.nc)
+            except (OSError, ValueError) as exc:
+                problems.append("S7 [%s] %s: %s" % (split, img.name, exc))
+                polygons = None
             ok, reason, kind, _ = check_mask(
                 img, mask_dir / (img.stem + ".png"), args.fg_min, args.fg_max, args.nc)
             kinds[kind] += 1
@@ -164,6 +212,11 @@ def main():
                 bad += 1
                 if bad <= 5:
                     problems.append("S2-S4 [%s] %s: %s" % (split, img.name, reason))
+            elif polygons is not None:
+                with Image.open(mask_dir / (img.stem + ".png")) as mk:
+                    mask_classes = {v-1 for v, n in enumerate(mk.histogram()) if v and n}
+                if mask_classes != {c for c, _ in polygons}:
+                    problems.append("S7 [%s] %s 多边形和标签图的类别不一致" % (split, img.name))
         if empty:
             msg = "S4 [%s] 空标签图 %d 张" % (split, empty)
             (problems if args.strict else notes).append(msg)
@@ -171,6 +224,7 @@ def main():
               % (split, len(imgs), bad, empty, kinds["binary"], kinds["labelmap"]))
 
         per, files, badn = count_classes(labels_root / split, args.nc)
+        split_classes[split] = per
         class_counts.update(per)
         label_files += files
         bad_labels += badn
@@ -182,16 +236,19 @@ def main():
                 break
 
     if label_files:
-        for cid in sorted(class_counts):
+        for cid in range(args.nc):
             n = class_counts[cid]
             print("  类别 %2d 实例 %5d" % (cid, n))
-            if n < args.min_per_class:
-                problems.append("S5 类别 %d 实例数 %d < %d" % (cid, n, args.min_per_class))
+            train_n = split_classes.get("train", Counter())[cid]
+            if train_n < args.min_per_class:
+                problems.append("S5 train 类别 %d 实例数 %d < %d" % (cid, train_n, args.min_per_class))
+            for split in ("val", "test"):
+                if per_split.get(split, 0) and not split_classes.get(split, Counter())[cid]:
+                    notes.append("S5 %s 缺少类别 %d 真值，不能报告该类有效性能" % (split, cid))
         if bad_labels:
             problems.append("S7 标签文件中有 %d 处类别越界或格式错误" % bad_labels)
     else:
-        notes.append("S5 未找到 labels/，跳过逐类实例统计（只有 masks 也能训，"
-                     "但报告里给不出逐类实例数）")
+        problems.append("S5 未找到 YOLO-seg 标签，必须先生成 labels/ 才能训练")
 
     total_imgs = sum(per_split.values())
     if total_imgs == 0:
@@ -230,7 +287,7 @@ def main():
     if problems:
         print("[结论] FAIL —— 数据不具备开训条件")
         return 1
-    print("[结论] PASS —— 可以开训")
+    print("[结论] PASS —— 格式与覆盖检查通过；语义与边界仍需人工复核")
     return 0
 
 

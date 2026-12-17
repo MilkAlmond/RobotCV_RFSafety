@@ -1,5 +1,7 @@
 # 数据：可重建，不入库
 data/processed/
+data/processed_seg*/
+D_review/review*.json
 data/sim/*/frames/
 
 # 原始数据与下载缓存（大文件不入库，来源见 data/README.md）
@@ -35,3 +37,30 @@ _tmp/
 runs/
 *.cache
 wandb/
+
+# D vision: keep the report and small tables under artifacts/vision_release.
+artifacts/d_*/
+artifacts/weights/
+artifacts/vision_demo*/
+artifacts/vision_eval*/
+Ultralytics/
+D_review/**
+!D_review/export_review.py
+!D_review/v2_20261216/
+!D_review/v2_20261216/export_v2.py
+*.pt
+*.pth
+*.safetensors
+*.onnx
+*.npz
+*.npy
+.env
+.env.*
+!.env.example
+.venv-*/
+
+# Optional upstream copies. The CT comparison only uses model/, utils/loss.py and LICENSE.
+src/vision/d_repro/CT-crackseg-main/README.md
+src/vision/d_repro/CT-crackseg-main/config_crack.yml
+src/vision/d_repro/CT-crackseg-main/newloader.py
+src/vision/d_repro/CT-crackseg-main/train_crack.py

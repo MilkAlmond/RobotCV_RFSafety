@@ -1,0 +1,64 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>D 组 · 路面病害分割验证</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f4f6;color:#132e40;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif}main{max-width:1240px;margin:auto;padding:26px}header{display:flex;justify-content:space-between;gap:18px;align-items:center}h1,h2,p{margin:0}h1{font-size:clamp(23px,3vw,34px);letter-spacing:.01em}h2{font-size:19px}p,small{color:#506578}b{font-weight:650}aside{color:#146354;font-weight:650;background:#d9f2ea;border-radius:6px;padding:6px 12px;white-space:nowrap}section{box-shadow:0 2px 12px #152d4210;border:1px solid #dfe6ec;border-radius:14px;padding:20px;background:white;margin:18px 0}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.grow{flex:1}button,select{max-width:100%;border:1px solid #ccd8df;color:#15344c;background:#fff;font:inherit;border-radius:7px;padding:6px 11px;cursor:pointer}button:hover,select:hover{border-color:#107365}input{accent-color:#0e776a;vertical-align:middle}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}canvas,img{width:100%;display:block;aspect-ratio:1;object-fit:contain;background:#eef3f5;border-radius:8px}figure{margin:0}figcaption{font-size:14px;margin:0 0 5px;color:#335366}i{display:inline-block;width:13px;height:13px;border-radius:3px;margin:0 5px 0 10px;vertical-align:-1px}table{margin:10px 0 12px;width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}td,th{border-bottom:1px solid #e5ebf0;padding:7px 12px;text-align:right}td:first-child,th:first-child{text-align:left}th{color:#506578;font-weight:500}tbody tr{cursor:pointer}tbody tr:hover{background:#f3f8fb}tr.active{background:#e5f6f0;color:#0b574b;font-weight:650}#local{font-size:14px;font-variant-numeric:tabular-nums}#trend{display:flex;gap:24px;flex-wrap:wrap;margin-top:14px}#trend div{flex:1;min-width:220px}svg{width:100%;display:block}#note{margin-top:6px}.scroller{overflow-x:auto}.rule{border-top:1px solid #dbe4e8;padding-top:12px;margin-top:12px}a{color:#0b6f63}
+@media(max-width:720px){main{padding:12px}section{padding:12px}header{display:block}aside{display:inline-block;margin-top:6px}.grid{grid-template-columns:1fr 1fr}.grid figure:first-child{grid-column:1/-1;max-width:46%;margin:auto}td,th{padding:6px}}
+</style>
+<main>
+<header><div><p>RobotCV_RFSafety　/　D 组视觉实验　/　2026.12.17</p><h1>路面病害分割验证</h1></div><aside>115 张训练　·　20 张验证</aside></header>
+<section>
+<div class="row"><h2>逐图对照</h2><span class="grow"></span><button id="prev" aria-label="上一张">←</button><select id="pick" aria-label="验证图"></select><button id="next" aria-label="下一张">→</button><select id="model" aria-label="模型"></select></div>
+<div class="grid"><figure><figcaption>原图</figcaption><img id="photo" alt="验证原图"></figure><figure><figcaption>复核标签 · detail 版本</figcaption><canvas id="gt" width="512" height="512"></canvas></figure><figure><figcaption id="caption">模型预测</figcaption><canvas id="pred" width="512" height="512"></canvas></figure></div>
+<div class="row"><span id="legend"></span><span class="grow"></span><label>叠加透明度 <input type="range" id="alpha" min="0" max="100" value="72"></label><label><input type="checkbox" id="only"> 只看掩膜</label></div>
+<div class="rule" id="local"></div><p id="note"></p>
+</section>
+<section><div class="row"><h2>验证集指标</h2><span class="grow"></span><small>点击任意行切换预测 · 单位为 %</small></div>
+<div class="scroller"><table><thead><tr><th>模型</th><th>最佳轮</th><th>线裂 IoU</th><th>网裂 IoU</th><th>坑槽 IoU</th><th>三类 mIoU</th><th>线裂 Dice</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p>对 20 张图汇总像素混淆矩阵，计算各类 IoU 后等权平均，不计背景。CT-CrackSeg 仅评估线裂。末两行是本项目的组合实验。三类阳性图分别为 15、6、4 张。验证集参与选轮和方案比较，99 张测试图保持封存。</p>
+<div class="rule"><h2>每轮验证表现</h2><div id="trend"></div><small>纵轴统一为 0–50%。两条 SegFormer 曲线展示三类 mIoU，CT 曲线展示线裂 IoU，第 0 轮为迁移前。圆点标记最佳训练轮。</small></div></section>
+<p>复现来源　<a href="https://github.com/HqiTao/CT-crackseg">CT-CrackSeg 官方代码</a>　·　<a href="https://arxiv.org/abs/2105.15203">SegFormer 论文</a>　·　<a href="https://huggingface.co/nvidia/segformer-b0-finetuned-ade-512-512">NVIDIA B0 权重</a></p></main>
+<script id="data" type="application/json">__PAYLOAD__</script><script>
+const {names,scores,frames,hist}=JSON.parse(document.getElementById('data').textContent);
+const $=s=>document.getElementById(s),colors=[[255,48,99],[0,211,255],[255,203,36]],cats=['线裂','网裂','坑槽'],pct=x=>x==null?'—':(100*x).toFixed(2);
+const notes={ct:'CT 只输出线裂，左侧保留全部标签。其他病害在线裂评估中视为背景。',dual:'网裂、坑槽保留 SegFormer 的结果，其余像素由 CT 判断是否为线裂。',hybrid:'YOLO 单次预测的坑槽优先，其他位置只保留 SegFormer 判断的线裂和网裂。'};
+let pos=0,mode='segformer',token=0;
+frames.forEach((d,j)=>$('pick').add(new Option((j+1)+' / 20　'+d.name,j)));
+$('legend').innerHTML=colors.map((c,i)=>'<i style="background:rgb('+c+')"></i>'+cats[i]).join('');
+for(const [k,v] of Object.entries(names)){
+ $('model').add(new Option(v,k));let r=scores[k],tr=document.createElement('tr');tr.id='row_'+k;
+ for(let s of [v,r.epoch||'—',...cats.map((_,i)=>pct(r.iou[i])),k==='ct'?'—':pct(r.miou),pct(r.dice[0])]){
+ let td=document.createElement('td');td.textContent=s;tr.append(td)}
+ tr.onclick=()=>{mode=k;render()};$('rows').append(tr);
+}
+for(const [k,arr] of Object.entries(hist)){
+ let pts=arr.map((r,i)=>[4+292*i/(arr.length-1),94-180*r.score]),best=pts[arr.findIndex(r=>r.epoch===scores[k].epoch)];
+ let box=document.createElement('div');box.innerHTML='<b>'+names[k]+'</b><svg viewBox="0 0 300 102"><path d="M4 4H296 M4 49H296 M4 94H296" stroke="#dce6ea"/><polyline fill="none" stroke="#167869" stroke-width="2" points="'+pts.join(' ')+'"/><circle cx="'+best[0]+'" cy="'+best[1]+'" r="4" fill="#eb713a"/></svg><small>'+arr[0].epoch+' – '+arr.at(-1).epoch+' 轮　·　最佳 '+pct(scores[k].miou)+'%</small>';$('trend').append(box)
+}
+function decode(str){
+ let bytes=Uint8Array.from(atob(str),v=>v.charCodeAt(0)),a=new DataView(bytes.buffer),out=new Uint8Array(512*512),j=0;
+ for(let i=0;i<bytes.length;i+=8){let n=a.getUint32(i,true);out.fill(a.getUint32(i+4,true),j,j+n);j+=n}
+ if(j!==out.length)throw Error('invalid mask');return out
+}
+function paint(id,mask){
+ let ctx=$(id).getContext('2d',{willReadFrequently:true});ctx.fillStyle='#122331';ctx.fillRect(0,0,512,512);
+ if(!$('only').checked)ctx.drawImage($('photo'),0,0);
+ let dst=ctx.getImageData(0,0,512,512),a=$('only').checked?1:Number($('alpha').value)/100;
+ mask.forEach((v,i)=>{if(v)for(let c=0;c<3;c++)dst.data[4*i+c]=(1-a)*dst.data[4*i+c]+a*colors[v-1][c]});ctx.putImageData(dst,0,0)
+}
+async function render(){
+ const stamp=++token,d=frames[pos];$('pick').value=pos;$('model').value=mode;$('caption').textContent=names[mode];
+ for(let k in names)$('row_'+k).classList.toggle('active',k===mode);
+ let src='data:image/jpeg;base64,'+d.image;
+ if($('photo').src!==src)$('photo').src=src;
+ try{await $('photo').decode()}catch(e){if(stamp!==token)return;throw e}
+ if(stamp!==token)return;
+ let gt=decode(d.masks.gt),pred=decode(d.masks[mode]);paint('gt',gt);paint('pred',pred);
+ $('local').textContent='本图 IoU　'+cats.map((s,j)=>{if(mode==='ct'&&j>0)return '';let a=0,b=0;for(let i=0;i<gt.length;i++){let x=gt[i]===j+1,y=pred[i]===j+1;if(x||y)b++;if(x&&y)a++}return s+' '+(b?pct(a/b)+'%':'无标注及预测')}).join('　');
+ const cases={'000098':'左上角的井盖被加权 SegFormer 误报为坑槽，组合方案排除了这处误报。','000120':'左侧的平整补面被加权 SegFormer 误报为坑槽，组合方案未报坑槽。','000027':'加权 SegFormer 在此图的坑槽 IoU 为 88.88%，YOLO 和沿用其坑槽的组合方案漏检。','000025':'两种模型都将画面上部的深色物体误报为坑槽。'};
+ $('note').textContent=[notes[mode],cases[d.fid]].filter(Boolean).join(' ')||'使用左右方向键浏览验证图。勾选“只看掩膜”可隐藏路面纹理。';
+}
+function step(n){pos=(pos+n+frames.length)%frames.length;render()}
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+$('pick').onchange=e=>{pos=+e.target.value;render()};$('model').onchange=e=>{mode=e.target.value;render()};
+$('alpha').oninput=$('only').onchange=render;document.onkeydown=e=>{if(['SELECT','INPUT'].includes(e.target.tagName))return;if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)};render();
+</script></html>

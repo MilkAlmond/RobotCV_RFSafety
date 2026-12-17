@@ -1,0 +1,34 @@
+{
+  "gated": {
+    "mean_ms": 17.751418333136826,
+    "median_ms": 17.596349996892968,
+    "p95_ms": 19.061170000350103,
+    "batch": 1,
+    "n": 60,
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU"
+  },
+  "thin": {
+    "mean_ms": 18.04876500015477,
+    "median_ms": 18.00839999850723,
+    "p95_ms": 18.746779998400598,
+    "batch": 1,
+    "n": 60,
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU"
+  },
+  "thin_flip4": {
+    "mean_ms": 47.095183333779765,
+    "median_ms": 47.18040000079782,
+    "p95_ms": 48.31678999980795,
+    "batch": 1,
+    "n": 60,
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU"
+  },
+  "thin_flip4_yolo": {
+    "mean_ms": 64.45963499960878,
+    "median_ms": 64.08694999845466,
+    "p95_ms": 67.5635699994018,
+    "batch": 1,
+    "n": 60,
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU"
+  }
+}

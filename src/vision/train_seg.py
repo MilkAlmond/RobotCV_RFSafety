@@ -31,6 +31,7 @@
 import argparse
 import csv
 import json
+import math
 import sys
 from datetime import date
 from pathlib import Path
@@ -70,7 +71,9 @@ def pick_metric(results, keys):
         return None, {}
     for k in keys:
         if k in rd and rd[k] is not None:
-            return float(rd[k]), rd
+            value = float(rd[k])
+            if math.isfinite(value):
+                return value, rd
     return None, rd
 
 
@@ -80,7 +83,11 @@ def make_smoke_data(root, n=24, size=(640, 480)):
     from mask2poly import convert_one
     import cv2
 
-    root = Path(root)
+    root = Path(root).resolve()
+    if n < 4:
+        raise ValueError("冒烟数据至少需要 4 张")
+    if root.exists() and any(root.iterdir()):
+        raise ValueError("冒烟输出目录非空，请指定新目录：%s" % root)
     rng = np.random.default_rng(20261213)
     n_train = max(2, int(n * 0.8))
     n_val = max(1, int(n * 0.1))
@@ -143,6 +150,8 @@ def train(args):
     if args.resume:
         print("[train] 断点续训：%s" % args.resume)
         model = YOLO(args.resume)
+        if model.task != "segment":
+            raise ValueError("只允许续训实例分割模型")
         results = model.train(resume=True)
         run_name = Path(args.resume).resolve().parents[1].name
         dataset = "(resume)"
@@ -154,11 +163,14 @@ def train(args):
         print("[train] 训练：data=%s model=%s epochs=%d imgsz=%d"
               % (args.data, args.model, args.epochs, args.imgsz))
         model = YOLO(args.model)
+        if model.task != "segment":
+            raise ValueError("需要 -seg 分割模型，不能使用检测模型")
         results = model.train(
             data=args.data, epochs=args.epochs, imgsz=args.imgsz, batch=args.batch,
-            device=args.device, project=str(REPO / "runs"), name=args.name,
-            exist_ok=True, patience=args.patience, seed=0, deterministic=True,
-            workers=args.workers, val=True,
+            device=args.device, project=str(Path(args.project).resolve()), name=args.name,
+            exist_ok=False, patience=args.patience, seed=0, deterministic=True,
+            workers=args.workers, val=True, mosaic=args.mosaic,
+            amp=args.amp, plots=args.plots,
         )
         run_name = args.name
         dataset = Path(args.data).stem
@@ -166,16 +178,15 @@ def train(args):
 
     # --- 指标 ---
     map95, rd = pick_metric(results, [
-        "metrics/seg/mAP50-95(M)", "metrics/seg/mAP50-95(B)",
-        "metrics/mAP50-95(M)", "metrics/mAP50-95(B)",
+        "metrics/seg/mAP50-95(M)", "metrics/mAP50-95(M)",
     ])
     map50, _ = pick_metric(results, [
-        "metrics/seg/mAP50(M)", "metrics/seg/mAP50(B)",
-        "metrics/mAP50(M)", "metrics/mAP50(B)",
+        "metrics/seg/mAP50(M)", "metrics/mAP50(M)",
     ])
 
     save_dir = Path(getattr(getattr(model, "trainer", None), "save_dir", REPO / "runs" / run_name))
     best = save_dir / "weights" / "best.pt"
+    run_name = save_dir.name
     (save_dir / "results_metrics.json").write_text(
         json.dumps(rd, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
 
@@ -197,7 +208,7 @@ def train(args):
             "备注": "%s｜mask mAP50=%s｜mIoU 待 eval_iou.py" % (
                 run_name, "n/a" if map50 is None else round(map50, 4)),
             "执行人": args.executor,
-        })
+        }, log_path=Path(args.exp_log))
     return 0
 
 
@@ -215,10 +226,17 @@ def main():
     ap.add_argument("--name", default="smoke")
     ap.add_argument("--patience", type=int, default=30)
     ap.add_argument("--workers", type=int, default=2)
+    ap.add_argument("--mosaic", type=float, default=0.0, help="默认关闭 mosaic，避免切断裂纹")
+    ap.add_argument("--amp", action=argparse.BooleanOptionalAction, default=True)
+    ap.add_argument("--plots", action=argparse.BooleanOptionalAction, default=True)
+    ap.add_argument("--project", default=str(REPO / "runs"))
+    ap.add_argument("--exp-log", default=str(EXP_LOG), help="冒烟试验应使用独立日志")
     ap.add_argument("--resume", default=None, help="last.pt 路径")
     ap.add_argument("--executor", default="D")
     ap.add_argument("--no-log", action="store_true", help="不写 exp_log.csv")
     args = ap.parse_args()
+    if not 0 <= args.mosaic <= 1:
+        ap.error("mosaic 必须位于 [0,1]")
 
     if args.smoke_dir:
         make_smoke_data(args.smoke_dir, n=args.n)

@@ -8,7 +8,7 @@ ultralytics 的 `metrics.seg.map` 是 mask mAP，不是 IoU。报告里写"mIoU"
 GT 约定（与 mask2poly.py 一致）
 ------------------------------
     <gt>/<frame_id>.png   8 位灰度标签图，像素值 = class_id + 1，0 = 背景。
-    若整张图只有 0/255 两个值，按"单类二值图"处理，255 视为 class 0（会提示）。
+    拒绝 0/255 实例图、缺失帧/掩膜和尺寸不一致；不能静默丢弃困难样本。
 
 用法
 ----
@@ -32,32 +32,38 @@ def load_pred(batch):
     return json.loads(fp.read_text(encoding="utf-8"))
 
 
-def pred_labelmap(batch, frame, w, h, binary_as_class0=False):
+def pred_labelmap(batch, frame, w, h):
     """把一帧内的实例掩膜合成为标签图（值 = class_id + 1）。"""
     canvas = np.zeros((h, w), dtype=np.uint8)
-    for p in frame.get("predictions", []):
+    for p in sorted(frame.get("predictions", []), key=lambda p: p.get("conf", 0), reverse=True):
         mp = batch / p.get("mask_path", "")
-        if not mp.exists():
-            continue
+        if not mp.is_file():
+            raise ValueError("预测掩膜缺失：%s" % mp)
         with Image.open(mp) as im:
-            arr = np.array(im.convert("L"))
+            if im.mode != "L":
+                raise ValueError("预测掩膜必须为 L 模式：%s" % mp)
+            arr = np.array(im)
         if arr.shape[1] != w or arr.shape[0] != h:
-            arr = np.array(Image.fromarray(arr).resize((w, h), Image.NEAREST))
-        cid = int(p["class_id"])
+            raise ValueError("预测掩膜与 GT 尺寸不一致：%s" % mp)
+        if not set(np.unique(arr)) <= {0, 255}:
+            raise ValueError("预测掩膜必须为 0/255：%s" % mp)
+        cid = p["class_id"]
+        if type(cid) is not int or cid not in range(6):
+            raise ValueError("预测 class_id 不在契约类别空间内")
         canvas[(arr > 127) & (canvas == 0)] = cid + 1
     return canvas
 
 
 def gt_labelmap(path, w, h):
     with Image.open(path) as im:
-        arr = np.array(im.convert("L"))
+        if im.mode != "L":
+            raise ValueError("GT 必须为 L 模式：%s" % path)
+        arr = np.array(im)
     if arr.shape[1] != w or arr.shape[0] != h:
-        arr = np.array(Image.fromarray(arr).resize((w, h), Image.NEAREST))
+        raise ValueError("GT 尺寸不一致：%s" % path)
     uniq = set(int(v) for v in np.unique(arr))
-    if uniq <= {0, 255}:
-        out = np.zeros_like(arr, dtype=np.uint8)
-        out[arr > 127] = 1          # 二值图视为 class 0
-        return out, True
+    if not uniq <= set(range(7)):
+        raise ValueError("GT 应为 class_id+1 标签图（0..6），不能用 0/255：%s" % path)
     return arr.astype(np.uint8), False
 
 
@@ -72,26 +78,29 @@ def main():
     batch = Path(args.batch)
     gt_dir = Path(args.gt)
     classes = [int(x) for x in args.classes.split(",") if x.strip() != ""]
+    if not classes or len(set(classes)) != len(classes) or any(c not in range(6) for c in classes):
+        ap.error("classes 应为 0..5 内不重复的类别列表")
 
     data = load_pred(batch)
+    fids = [frame["frame_id"] for frame in data.get("frames", [])]
+    gt_ids = {path.stem for path in gt_dir.glob("*.png")}
+    if len(set(fids)) != len(fids):
+        raise ValueError("pred.json 含重复 frame_id")
+    if set(fids) != gt_ids:
+        raise ValueError("预测与 GT 帧集合不一致，缺预测=%s，缺GT=%s；无检出帧也必须显式输出空 predictions" %
+                         (sorted(gt_ids-set(fids)), sorted(set(fids)-gt_ids)))
     tp = {c: 0 for c in classes}
     fp = {c: 0 for c in classes}
     fn = {c: 0 for c in classes}
     used = 0
-    skipped = 0
-    warned_binary = False
 
     for frame in data.get("frames", []):
         fid = frame["frame_id"]
         gpath = gt_dir / (fid + ".png")
-        if not gpath.exists():
-            skipped += 1
-            continue
         with Image.open(gpath) as im:
             w, h = im.size
         pred = pred_labelmap(batch, frame, w, h)
-        gt, is_binary = gt_labelmap(gpath, w, h)
-        warned_binary = warned_binary or is_binary
+        gt, _ = gt_labelmap(gpath, w, h)
 
         for c in classes:
             p = pred == (c + 1)
@@ -104,8 +113,6 @@ def main():
     if used == 0:
         print("[eval] 没有一帧能对上 GT，检查 <gt>/<frame_id>.png 命名")
         return 1
-    if warned_binary:
-        print("[eval] 提示：GT 中有二值图（0/255），已按单一类别处理")
 
     rows = []
     ious = []
@@ -117,7 +124,7 @@ def main():
         ious.append(iou)
         rows.append((c, tp[c], fp[c], fn[c], iou, dice))
 
-    print("[eval] 帧 %d（跳过无 GT %d）" % (used, skipped))
+    print("[eval] 帧 %d（预测与 GT 完整对应）" % used)
     print("%-6s %9s %9s %9s %8s %8s" % ("class", "TP", "FP", "FN", "IoU", "Dice"))
     for c, a, b, d, iou, dice in rows:
         print("%-6d %9d %9d %9d %8s %8s"
@@ -149,4 +156,8 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except (ValueError, KeyError, OSError) as exc:
+        print("[eval] FAIL: %s" % exc)
+        sys.exit(1)

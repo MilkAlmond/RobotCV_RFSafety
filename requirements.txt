@@ -1,0 +1,11 @@
+# D vision. Use Python 3.11. For GPUs, install a matching torch + torchvision pair first.
+# Tested with the local CUDA 12.6 build. Standard pip packages also support the CPU smoke test.
+torch==2.13.0
+torchvision==0.28.0
+numpy==2.4.6
+opencv-python==5.0.0.93
+Pillow==12.3.0
+ultralytics==8.4.126
+requests==2.34.2
+PyYAML==6.0.3
+-r src/vision/d_repro/requirements.txt

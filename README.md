@@ -3,6 +3,40 @@
 路面—护栏多病害视觉感知与安全风险评估 · 巡检机器人课程实践
 仓库骨架与接口契约 v1.0（S0 冻结版）
 
+## D 组路面分割交付
+
+本分支提供线裂、网裂、坑槽三类的分割与像素测宽实验。五通道输入由单张 RGB 图生成，主网络为 SegFormer-B0 与细节 CNN，可选独立的 YOLO 坑槽分支。135 张人工复核样本中 115 张用于训练，20 张用于验证。独立分割测试和实机物理标定尚未完成。
+
+[实验报告与局限](docs/report/d_vision_results.md) · [运行与训练说明](src/vision/d_thin/README.md) · [产物登记](ARTIFACTS.md) · [指标表](artifacts/vision_release/scores.csv)
+
+### 快速检查
+
+在仓库根目录使用 Python 3.11。第一行只需标准库，生成临时演示批次并检查契约，不需要权重。以下为 Windows PowerShell 示例。
+
+```powershell
+python tools/vision_release.py smoke
+python -m venv .venv
+$py = ".\.venv\Scripts\python.exe"
+$env:PYTHONUTF8 = "1"
+& $py -m pip install -r requirements.txt
+& $py -m unittest discover -s tests -v
+& $py src/vision/d_thin/benchmark_geometry.py
+```
+
+Linux 可使用 `.venv/bin/python`。GPU 训练环境先安装与设备匹配的 PyTorch 和 torchvision，再安装其余依赖。合成实验使用本仓库生成的直条和弧段，结果在 `artifacts/d_thin_20261217/geometry.json`。
+
+### 已有本地交付包时复评
+
+请先按 [ARTIFACTS.md](ARTIFACTS.md) 校验和解压。模型、复核标签和原图未公开上传。demo 使用合成输入和真实权重，只检查运行与尺寸。evaluate 使用复核数据，额外输出逐类 IoU。每条命令指定新的输出目录。
+
+```powershell
+& $py tools/vision_release.py demo --profile A --out artifacts/vision_demo_a
+& $py tools/vision_release.py evaluate --profile A --out artifacts/vision_eval_a
+& $py tools/vision_release.py evaluate --profile B-combo --out artifacts/vision_eval_b
+```
+
+自有批次的输入、权重路径和翻转选项见 [D 组说明](src/vision/d_thin/README.md)。线裂诊断 `width_px.json` 仅用像素，保持 `physical_valid=false`。下方为全组原有的接口和分工约定。
+
 ## 这是什么
 
 这是本项目从第 1 天起所有人共用的工作仓库骨架。它把《项目执行手册》第二章

@@ -1,5 +1,11 @@
 # src/vision
 
+最新入口为 [D 组混合分割](d_thin/README.md) 和[实验结果](../../docs/report/d_vision_results.md)。
+2026-12-17 已完成三类路面分割的 115 张训练与 20 张验证，独立分割测试尚未完成。下文保留 YOLO 与 mock 的接口说明。
+`check_seg_dataset.py` 现在严格要求 YOLO 分割标签与 class_id+1 标签图配对；
+`eval_iou.py` 要求预测/GT 帧完整对应，不再静默跳过缺失帧或缩放错误掩膜。
+训练默认关闭 mosaic，新运行自动使用独立目录；冒烟请用 `--exp-log` 指定独立日志。
+
 - 主责：D
 - 输入：批次目录的 `frames/*.jpg` + `frames_meta.csv`；或 `data/processed_seg/` 的训练集
 - 输出：`pred.json` + `masks/*.png`（契约第五节）、逐类 IoU/Dice 表

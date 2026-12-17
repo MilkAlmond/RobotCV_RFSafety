@@ -1,0 +1,34 @@
+{
+  "demo_shapes": [
+    [
+      160,
+      200
+    ],
+    [
+      160,
+      200
+    ],
+    [
+      160,
+      200
+    ]
+  ],
+  "thin_115_s20261217_flip4_yolo": {
+    "frames": 20,
+    "changed_pixels": 0,
+    "components": 123,
+    "line_components": 103,
+    "unflagged": 48,
+    "seconds_with_model_loading": 3.453992199996719,
+    "physical_valid": false
+  },
+  "thin_115_s20261218_last_flip4_yolo": {
+    "frames": 20,
+    "changed_pixels": 0,
+    "components": 142,
+    "line_components": 112,
+    "unflagged": 49,
+    "seconds_with_model_loading": 2.8292947000009008,
+    "physical_valid": false
+  }
+}

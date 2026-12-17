@@ -1,0 +1,8 @@
+# Extras for the project's yolo environment. See README for the tested base.
+transformers==4.48.3
+huggingface-hub==0.28.1
+tokenizers==0.21.0
+einops==0.8.1
+safetensors==0.5.3
+regex==2026.12.10
+tqdm==4.70.2

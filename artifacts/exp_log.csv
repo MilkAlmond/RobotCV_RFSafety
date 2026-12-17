@@ -1,3 +1,8 @@
 日期,任务,骨干,数据集,训练轮数,mAP,mIoU,备注,执行人
 2026-12-13,seg,yolov8s,road_guardrail_v1,120,0.612,0.548,基线, D
 2026-12-13,det,yolov8s,road_guardrail_v1,120,0.703,,基线,D
+2026-12-17,seg,SegFormer-B0+CNN,detail_115train_20val,40,,0.346995,control_115_s20261218 验证最佳轮 19 单次推理,D
+2026-12-17,seg,SegFormer-B0+CNN,detail_115train_20val,40,,0.431885,thin_115_s20261217 验证最佳轮 26 单次推理,D
+2026-12-17,seg,SegFormer-B0+CNN,detail_115train_20val,40,,0.357828,thin_115_s20261218 验证最佳轮 14 单次推理,D
+2026-12-17,seg,SegFormer-B0+CNN,detail_29train_20val,40,,0.310063,thin_29_s20261217 验证最佳轮 37 单次推理,D
+2026-12-17,seg,SegFormer-B0+CNN,detail_58train_20val,40,,0.397244,thin_58_s20261217 验证最佳轮 35 单次推理,D

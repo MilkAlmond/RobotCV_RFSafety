@@ -1,0 +1,67 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>D 组 · 五通道路面分割</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif;color:#15323c;background:#f1f5f5}main{max-width:1310px;margin:auto;padding:26px}section{padding:20px;margin:16px 0;background:white;border-radius:13px;border:1px solid #dce6e8}h1,h2,p{margin:0 0 5px}h1{font-size:30px}h2{font-size:19px}p,small{color:#4d6671}strong{color:#007765}.row{display:flex;align-items:center;flex-wrap:wrap;gap:9px}.grow{flex:1}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:12px 0}.trends{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}figure{margin:0}canvas,img{display:block;width:100%;aspect-ratio:1;border-radius:7px;background:#162d36}figcaption{margin:0 0 5px}#dark{filter:brightness(4)}button,select{font:inherit;max-width:100%;background:white;color:#15404d;border:1px solid #c5d1d6;border-radius:6px;padding:5px 10px;cursor:pointer}input{accent-color:#087967;vertical-align:middle}.key{width:13px;height:13px;border-radius:3px;display:inline-block;vertical-align:middle;margin-right:4px}table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:right;font-size:14px; font-variant-numeric:tabular-nums}th,td{padding:7px 10px;border-bottom:1px solid #d9e3e6}th:first-child,td:first-child{text-align:left}th{background:#edf4f5;color:#435e66;font-weight:550}tbody tr{cursor:pointer}tr:hover{background:#f2f8fa}tr.active{background:#dcf4ec;color:#075e50;font-weight:650}.scroll{overflow:auto;margin:10px 0}#local{margin-top:9px;font-variant-numeric:tabular-nums}svg{display:block;width:100%}summary{cursor:pointer;font-weight:600;color:#13685c}a{color:#076e62}.hint{border-left:3px solid #168271;padding:4px 12px;margin:10px 0}
+@media(max-width:760px){main,section{padding:12px}.grid{grid-template-columns:1fr 1fr}.grid figure:first-child{grid-column:1/-1;width:48%;margin:auto}.trends{grid-template-columns:1fr 1fr}h1{font-size:25px}}
+</style>
+<main><p>RobotCV_RFSafety　 /　D 组视觉实验　 /　115 张训练图 · 20 张验证图</p><h1>五通道路面病害分割</h1>
+<p id="intro"></p>
+<section><div class="row"><h2>逐图对照</h2><span class="grow"></span><button id="prev">上一张</button><select id="pick" aria-label="验证图"></select><button id="next">下一张</button></div>
+<div class="grid"><figure><figcaption>人工复核标签 · detail</figcaption><canvas id="gt" width="512" height="512"></canvas></figure>
+<figure><figcaption><select id="first" aria-label="对照模型"></select></figcaption><canvas id="a" width="512" height="512"></canvas></figure>
+<figure><figcaption><select id="second" aria-label="当前模型"></select></figcaption><canvas id="b" width="512" height="512"></canvas></figure></div>
+<div class="row"><span><i class="key" style="background:#ff305c"></i>线裂</span><span><i class="key" style="background:#00d3ff"></i>网裂</span><span><i class="key" style="background:#ffcb24"></i>坑槽</span><span class="grow"></span><label>掩膜不透明度 <input id="alpha" type="range" min="0" max="100" value="70"></label><label><input type="checkbox" id="only">只看掩膜</label></div>
+<p id="local"></p><div class="row"><button id="cover">井盖误报</button><button id="patch">平整补面</button><button id="object">深色物体</button><button id="pit">坑槽漏检</button></div>
+<p id="case" class="hint"></p>
+<details><summary>查看当前图实际使用的五个输入通道</summary><div class="grid">
+<figure><figcaption>第 1–3 通道 · RGB</figcaption><img id="rgb" alt="彩色原图"></figure><figure><figcaption>第 4 通道 · Canny 边缘</figcaption><img id="edge" alt="边缘输入"></figure><figure><figcaption>第 5 通道 · 黑帽响应，显示亮度 ×4</figcaption><img id="dark" alt="暗线输入"></figure></div>
+<p>边缘图标出亮度突变，黑帽响应突出局部暗纹。两者从原图计算，网络使用训练集统计量做标准化。亮度放大仅用于查看。</p></details></section>
+<section><h2>单模型与双模型对照</h2><p>点击表格行切换右侧模型。每类 IoU 汇总全部验证像素后计算，三类 mIoU 等权平均，不计背景。数值单位均为 %。</p>
+<div class="scroll"><table><thead><tr><th>模型</th><th>最佳轮</th><th>线裂</th><th>网裂</th><th>坑槽</th><th>三类 mIoU</th><th>末五轮平均</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p>双模型行使用 SegFormer 识别裂缝，由 YOLO 提供坑槽并优先覆盖。标注“增强 YOLO”的行按上一轮规则在彩色图上加深边缘附近的暗线。每个模型都保留已选定的权重。</p>
+<p>线裂、网裂、坑槽分别有 15、6、4 张阳性验证图。验证集参与选轮和方案对比，结果不代表封存测试集表现。</p></section>
+<section><h2>训练曲线</h2><p>训练 40 轮，纵轴范围为 0–50% 三类 mIoU。圆点标出保存权重的轮次。</p><div class="trends" id="plots"></div></section>
+<section><h2>固定权重后屏蔽特征</h2><p>将选定的额外通道替换为训练均值，观察同一份权重对输入的依赖。独立训练的四通道对照见上表。</p><div id="disable"></div>
+<p>输入为 512 × 512 的彩色图、Canny 边缘和形态学黑帽响应。直接融合在首层使用 5 通道卷积。门控模型另加全分辨率分支，根据局部纹理和四类概率逐像素调整分割结果。</p></section>
+<p><a href="summary.csv">指标汇总</a>　<a href="per_image.csv">逐图像素统计</a>　<a href="checks.json">权重与导出校验</a>　<a href="ablation.json">固定权重屏蔽结果</a></p></main>
+<script type="application/json" id="data">__DATA__</script><script>
+const $=s=>document.getElementById(s),{frames,metrics,history,probes}=JSON.parse($('data').textContent),pct=v=>v==null?'—':(100*v).toFixed(2),colors=[[255,48,92],[0,211,255],[255,203,36]];
+const labels={rgb:'RGB 基线',enhanced:'三通道 · 暗线增强重训',edge:'四通道 · RGB + 边缘',blackhat:'四通道 · RGB + 黑帽',five:'五通道 · 直接融合',gated:'五通道 · 门控细化',hybrid:'RGB + YOLO',hybrid_enhanced:'RGB + 增强 YOLO',five_yolo:'五通道直接融合 + 增强 YOLO',gated_yolo:'五通道门控细化 + 增强 YOLO'};
+const keys=Object.keys(labels).filter(k=>metrics[k]);let idx=frames.findIndex(f=>f.name.endsWith('000260.jpg')),tick=0;
+const best=['five','gated'].filter(k=>metrics[k]).sort((a,b)=>metrics[b].miou-metrics[a].miou)[0]||'rgb';
+$('intro').textContent=labels[best]+'的三类 mIoU 为 '+pct(metrics[best].miou)+'%，相对原始 RGB 基线变化 '+metrics[best].delta_vs_rgb.toFixed(2)+' 个百分点。';
+frames.forEach((f,i)=>$('pick').add(new Option((i+1)+' / '+frames.length+'　'+f.name,i)));
+for(const k of keys){
+ for(let id of ['first','second'])$(id).add(new Option(labels[k],k));
+ let r=document.createElement('tr'),m=metrics[k];r.id='r_'+k;
+ for(let v of [labels[k],m.epoch||'—',...m.iou.map(pct),pct(m.miou),pct(m.tail5)]){let td=document.createElement('td');td.textContent=v;r.append(td)}
+ r.onclick=()=>{$('second').value=k;render()};$('rows').append(r);
+ if(history[k]){let h=history[k],pts=h.map((x,i)=>[5+290*i/(h.length-1),97-180*x]),p=pts[m.epoch-1],box=document.createElement('div');box.innerHTML='<b>'+labels[k]+'</b><svg viewBox="0 0 300 103"><path stroke="#dbe6e9" d="M5 7H295 M5 52H295 M5 97H295"/><polyline stroke="#107b68" fill="none" stroke-width="2" points="'+pts.join(' ')+'"/><circle fill="#dc653a" cx="'+p[0]+'" cy="'+p[1]+'" r="4"/></svg><small>第 '+m.epoch+' 轮 · '+pct(m.miou)+'%</small>';$('plots').append(box)}
+ if(probes[k+'_no_aux']){let t=document.createElement('p');t.className='hint';t.textContent=labels[k]+'　完整 '+pct(m.miou)+'%　屏蔽边缘 '+pct(probes[k+'_no_edge'].miou)+'%　屏蔽黑帽 '+pct(probes[k+'_no_blackhat'].miou)+'%　同时屏蔽 '+pct(probes[k+'_no_aux'].miou)+'%';$('disable').append(t)}
+}
+$('first').value='rgb';$('second').value=best;
+function decode(s){
+ let d=new DataView(Uint8Array.from(atob(s),v=>v.charCodeAt(0)).buffer),a=new Uint8Array(512*512),i=0;
+ for(let j=0;j<d.byteLength;j+=4){let val=d.getUint32(j,true),n=val>>>2;a.fill(val&3,i,i+n);i+=n}if(i!==a.length)throw Error('mask length');return a
+}
+function show(id,img,a){
+ let ctx=$(id).getContext('2d',{willReadFrequently:true});ctx.fillStyle='#152932';ctx.fillRect(0,0,512,512);if(!$('only').checked)ctx.drawImage(img,0,0);
+ let dst=ctx.getImageData(0,0,512,512),w=$('only').checked?1:Number($('alpha').value)/100;
+ a.forEach((v,i)=>{if(v)for(let j=0;j<3;j++)dst.data[4*i+j]=(1-w)*dst.data[4*i+j]+w*colors[v-1][j]});ctx.putImageData(dst,0,0)
+}
+function iou(a,g,k){let u=0,t=0;for(let i=0;i<a.length;i++){if(a[i]===k||g[i]===k)u++;if(a[i]===k&&g[i]===k)t++}return u?pct(t/u)+'%':'—'}
+async function render(){
+ let stamp=++tick,f=frames[idx],first=$('first').value,second=$('second').value;
+ $('pick').value=idx;for(let k of keys)$('r_'+k).classList.toggle('active',k===second);
+ let img=new Image();img.src='data:image/jpeg;base64,'+f.image;await img.decode();if(stamp!==tick)return;
+ $('rgb').src=img.src;for(let k of ['dark','edge'])$(k).src='data:image/png;base64,'+f[k];
+ let gt=decode(f.layers.gt),a=decode(f.layers[first]),b=decode(f.layers[second]);show('gt',img,gt);show('a',img,a);show('b',img,b);
+ $('local').textContent='本图 IoU　'+['线裂','网裂','坑槽'].map((v,j)=>v+' '+iou(a,gt,j+1)+' → '+iou(b,gt,j+1)).join('　');
+ const notes={'000260':'左上方井盖属于背景。','000333':'左侧平整补面没有坑槽标注。','000823':'图中深色物体没有坑槽标注。','001428':'这张图有坑槽标注，增强 YOLO 分支没有检出。'};
+ $('case').textContent=(notes[f.name.slice(-10,-4)]||'横线表示该类在本图既无标注也无预测。')+'　坑槽像素数　标签 '+gt.filter(v=>v===3).length+'　左模型 '+a.filter(v=>v===3).length+'　右模型 '+b.filter(v=>v===3).length;
+}
+function go(id){idx=frames.findIndex(f=>f.name.endsWith(id+'.jpg'));render()}
+for(let [k,id] of Object.entries({cover:'000260',patch:'000333',object:'000823',miss:'001428'}))$(k).onclick=()=>go(id);
+$('prev').onclick=()=>{idx=(idx+frames.length-1)%frames.length;render()};$('next').onclick=()=>{idx=(idx+1)%frames.length;render()};
+$('pick').onchange=e=>{idx=+e.target.value;render()};$('first').onchange=$('second').onchange=$('alpha').oninput=$('only').onchange=render;render()
+</script></html>
