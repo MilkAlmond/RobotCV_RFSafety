@@ -39,6 +39,13 @@ CLASS_MAP = {0: 0, 1: 0, 2: 1, 3: 2}
 SOURCE_NAMES = {0: "longitudinal_crack", 1: "transverse_crack",
                 2: "alligator_crack", 3: "pothole"}
 
+# ONLY these source datasets feed the main training pipeline.
+# Any other dataset under data/raw/ (e.g. corrosion-bi3q3 auxiliary set) is
+# intentionally EXCLUDED: its class IDs differ, and the RDD2022-specific
+# CLASS_MAP above would silently mislabel them (e.g. corrosion id1 -> line crack).
+# To add a new source, write a dedicated mapping and opt it in here explicitly.
+ALLOWED_SOURCES = ("rdd2022",)
+
 
 def is_valid_jpeg(path):
     """Check JPEG magic bytes and size. Returns (ok, reason)."""
@@ -110,6 +117,10 @@ def collect(raw_root):
         rel = img.relative_to(raw_root)
         # Only use the official train split; val/test will be created by us.
         if "images" not in rel.parts or "train" not in rel.parts:
+            continue
+        # Whitelist: never mix in datasets whose IDs use a different mapping
+        # (corrosion-bi3q3 id1=corrosion would be wrongly mapped to line crack).
+        if not any(part in ALLOWED_SOURCES for part in rel.parts):
             continue
         label_rel = Path(str(rel).replace("images", "labels", 1)).with_suffix(".txt")
         images.append((img, raw_root / label_rel, rel.name))
