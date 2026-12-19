@@ -30,3 +30,7 @@ Thumbs.db
 *.tmp
 *.log
 _tmp/
+
+# 集成演示产物（可重建，不入库）
+artifacts/demo_run/
+artifacts/strict_test/
